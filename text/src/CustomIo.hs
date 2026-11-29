@@ -1,8 +1,9 @@
-module CustomIo (lerArquivo, lerModo, lerTexto, lerNumPalavras, perguntarStopword, perguntarOrdem) where
+module CustomIo (imprimirTabelaFrequencias, lerArquivo, lerModo, lerTexto, lerNumPalavras, perguntarStopword, perguntarOrdem) where
 
 import Data.Char (isDigit)
 import System.Directory (doesFileExist)
 import System.IO (hFlush, stdout)
+import Text.Printf
 import Text.Read ()
 
 -- Helper para ler os dados de um arquivo
@@ -107,3 +108,47 @@ perguntarOrdem = do
     else do
       putStrLn "ERRO: Opção inválida"
       perguntarOrdem
+
+-- Formata e imprime uma tabela alinhada com palavra, frequência absoluta e frequência relativa
+imprimirTabelaFrequencias :: Int -> [(String, Int)] -> IO ()
+imprimirTabelaFrequencias total pares = do
+  let --
+      linhas =
+        map
+          ( \(palavra, qtd) ->
+              let percentual :: Double
+                  percentual =
+                    if total == 0
+                      then 0
+                      else (fromIntegral qtd / fromIntegral total) * 100
+               in (palavra, show qtd, printf "%.2f%%" percentual)
+          )
+          pares
+      -- Considera o cabeçalho e o maior valor de cada coluna
+      larguraPalavra = maximum (length "Palavra" : map (\(palavra, _, _) -> length palavra) linhas)
+      larguraFrequencia = maximum (length "Frequência" : map (\(_, qtd, _) -> length qtd) linhas)
+      larguraRelativa = maximum (length "Frequência Relativa" : map (\(_, _, relativa) -> length relativa) linhas)
+      -- Distribui espaços ao redor do valor; se sobrar um espaço, ele fica à direita
+      centralizar largura valor =
+        let espacos = largura - length valor
+         in replicate (espacos `div` 2) ' ' ++ valor ++ replicate (espacos - espacos `div` 2) ' '
+      separador = " | "
+      cabecalho =
+        centralizar larguraPalavra "Palavra"
+          ++ separador
+          ++ centralizar larguraFrequencia "Frequência"
+          ++ separador
+          ++ centralizar larguraRelativa "Frequência Relativa"
+  putStrLn cabecalho
+  putStrLn (replicate (larguraPalavra + larguraFrequencia + larguraRelativa + 6) '-')
+  mapM_
+    ( \(palavra, qtd, relativa) ->
+        putStrLn
+          ( centralizar larguraPalavra palavra
+              ++ separador
+              ++ centralizar larguraFrequencia qtd
+              ++ separador
+              ++ centralizar larguraRelativa relativa
+          )
+    )
+    linhas
